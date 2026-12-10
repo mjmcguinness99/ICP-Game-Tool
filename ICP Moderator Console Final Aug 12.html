@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ICP Command Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0A0E12;
+    --panel:#111820;
+    --panel-2:#0D1218;
+    --border:#1F2A35;
+    --text:#E8EEF3;
+    --muted:#7C8B99;
+    --accent:#38BDF8;
+    --accent-dim:#1B3A4B;
+    --safe:#34D399;
+    --caution:#FBBF24;
+    --orange:#FB923C;
+    --danger:#F87171;
+    --critical:#EF4444;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+  }
+  .wrap{
+    max-width:1400px;
+    margin:0 auto;
+    padding:20px 20px 60px;
+  }
+  header{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    flex-wrap:wrap;
+    gap:12px;
+    border-bottom:1px solid var(--border);
+    padding-bottom:16px;
+    margin-bottom:20px;
+  }
+  header h1{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:22px;
+    font-weight:600;
+    margin:0;
+    letter-spacing:0.3px;
+  }
+  header .sub{
+    color:var(--muted);
+    font-size:12px;
+    margin-top:4px;
+    font-family:'IBM Plex Mono',monospace;
+    text-transform:uppercase;
+    letter-spacing:1px;
+  }
+  .case-select{
+    display:flex;
+    gap:8px;
+    align-items:center;
+  }
+  select{
+    background:var(--panel);
+    border:1px solid var(--border);
+    color:var(--text);
+    padding:8px 12px;
+    border-radius:6px;
+    font-family:'Inter',sans-serif;
+    font-size:13px;
+  }
+  .reset-btn{
+    background:transparent;
+    border:1px solid var(--danger);
+    color:var(--danger);
+    padding:8px 14px;
+    border-radius:6px;
+    font-size:13px;
+    cursor:pointer;
+    font-family:'Inter',sans-serif;
+    transition:background 0.15s;
+  }
+  .reset-btn:hover{background:rgba(248,113,113,0.1);}
+
+  .layout{
+    display:grid;
+    grid-template-columns:1fr 380px;
+    gap:20px;
+  }
+  @media(max-width:980px){
+    .layout{grid-template-columns:1fr;}
+    .side{order:-1;}
+  }
+
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:18px 20px;
+  }
+  .panel h2{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:14px;
+    text-transform:uppercase;
+    letter-spacing:1px;
+    color:var(--muted);
+    margin:0 0 14px;
+    font-weight:600;
+  }
+
+  /* Monitor panel */
+  .monitor{
+    background:var(--panel-2);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:22px;
+    margin-bottom:18px;
+    position:relative;
+    overflow:hidden;
+  }
+  .monitor::before{
+    content:"";
+    position:absolute;
+    top:0;left:0;right:0;height:3px;
+    background:linear-gradient(90deg,var(--safe) 0%,var(--safe) 44%,var(--caution) 44%,var(--caution) 66%,var(--orange) 66%,var(--orange) 82%,var(--danger) 82%,var(--danger) 100%);
+    opacity:0.6;
+  }
+  .monitor-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:20px;
+    flex-wrap:wrap;
+  }
+  .icp-readout{
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+  }
+  .icp-label{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:2px;
+    color:var(--muted);
+    text-transform:uppercase;
+  }
+  .icp-number{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:64px;
+    font-weight:700;
+    line-height:1;
+    margin-top:4px;
+    transition:color 0.3s;
+  }
+  .icp-unit{
+    font-size:14px;
+    color:var(--muted);
+    margin-left:6px;
+    font-weight:500;
+  }
+  .icp-status{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    padding:5px 10px;
+    border-radius:5px;
+    text-transform:uppercase;
+    letter-spacing:1px;
+    font-weight:600;
+    white-space:nowrap;
+  }
+
+  .timer-block{
+    text-align:right;
+  }
+  .timer-display{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:42px;
+    font-weight:700;
+    letter-spacing:1px;
+  }
+  .timer-controls{
+    margin-top:10px;
+    display:flex;
+    gap:8px;
+    justify-content:flex-end;
+  }
+  .tbtn{
+    font-family:'Inter',sans-serif;
+    font-size:12px;
+    font-weight:600;
+    padding:7px 14px;
+    border-radius:6px;
+    border:1px solid var(--border);
+    background:transparent;
+    color:var(--text);
+    cursor:pointer;
+    transition:all 0.15s;
+  }
+  .tbtn.start{border-color:var(--safe);color:var(--safe);}
+  .tbtn.start:hover{background:rgba(52,211,153,0.12);}
+  .tbtn.pause{border-color:var(--caution);color:var(--caution);}
+  .tbtn.pause:hover{background:rgba(251,191,36,0.12);}
+
+  /* Gauge bar */
+  .gauge-wrap{margin-top:20px;}
+  .gauge-track{
+    position:relative;
+    height:34px;
+    border-radius:6px;
+    overflow:visible;
+    background:linear-gradient(90deg,
+      var(--safe) 0%, var(--safe) 44%,
+      var(--caution) 44%, var(--caution) 66%,
+      var(--orange) 66%, var(--orange) 82%,
+      var(--danger) 82%, var(--danger) 100%);
+    opacity:0.35;
+  }
+  .gauge-fill-mask{
+    position:absolute;
+    top:0; right:0; bottom:0;
+    background:var(--panel-2);
+    border-radius:0 6px 6px 0;
+    transition:width 0.4s ease;
+  }
+  .gauge-marker{
+    position:absolute;
+    top:-6px;
+    width:3px;
+    height:46px;
+    background:var(--text);
+    border-radius:2px;
+    transition:left 0.4s ease;
+    box-shadow:0 0 8px rgba(255,255,255,0.5);
+  }
+  .gauge-labels{
+    display:flex;
+    justify-content:space-between;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10px;
+    color:var(--muted);
+    margin-top:6px;
+  }
+  .hern-line{
+    position:absolute;
+    top:-10px;
+    left:calc(40/45 * 100%);
+    font-family:'IBM Plex Mono',monospace;
+    font-size:9px;
+    color:var(--danger);
+    letter-spacing:1px;
+    transform:translateX(-50%);
+  }
+
+  .flags-row{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+    margin-top:16px;
+  }
+  .flag{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10px;
+    padding:4px 9px;
+    border-radius:4px;
+    border:1px solid var(--border);
+    color:var(--muted);
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+  }
+  .flag.on{border-color:var(--accent);color:var(--accent);background:rgba(56,189,248,0.08);}
+  .flag.warn{border-color:var(--caution);color:var(--caution);background:rgba(251,191,36,0.08);}
+
+  .goal-banner{
+    margin-top:14px;
+    padding:10px 14px;
+    border-radius:8px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    letter-spacing:0.5px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .goal-banner.met{
+    background:rgba(52,211,153,0.12);
+    border:1px solid var(--safe);
+    color:var(--safe);
+  }
+  .goal-banner.progress{
+    background:rgba(124,139,153,0.08);
+    border:1px solid var(--border);
+    color:var(--muted);
+  }
+
+  /* Action panel */
+  .cat{
+    margin-bottom:18px;
+  }
+  .cat-title{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:12px;
+    text-transform:uppercase;
+    letter-spacing:1px;
+    color:var(--accent);
+    margin-bottom:10px;
+    padding-bottom:6px;
+    border-bottom:1px solid var(--border);
+  }
+  .action-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(230px,1fr));
+    gap:8px;
+  }
+  .action-btn{
+    background:var(--panel-2);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:10px 12px;
+    text-align:left;
+    cursor:pointer;
+    color:var(--text);
+    transition:all 0.15s;
+    position:relative;
+  }
+  .action-btn:hover:not(:disabled){
+    border-color:var(--accent);
+    background:rgba(56,189,248,0.06);
+  }
+  .action-btn:disabled{
+    opacity:0.4;
+    cursor:not-allowed;
+  }
+  .action-btn.done{
+    border-color:var(--safe);
+    opacity:0.55;
+  }
+  .a-name{
+    font-size:13px;
+    font-weight:600;
+    display:block;
+  }
+  .a-meta{
+    display:flex;
+    justify-content:space-between;
+    margin-top:6px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--muted);
+  }
+  .a-cost{
+    color:var(--caution);
+  }
+  .a-delta{
+    font-weight:700;
+  }
+  .a-delta.neg{color:var(--safe);}
+  .a-delta.pos{color:var(--danger);}
+  .a-delta.zero{color:var(--muted);}
+  .lock-note{
+    font-size:10px;
+    color:var(--danger);
+    margin-top:5px;
+    font-family:'IBM Plex Mono',monospace;
+  }
+
+  /* Side panel */
+  .side{
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+  }
+  .toggle-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:10px 12px;
+    background:var(--panel-2);
+    border:1px solid var(--border);
+    border-radius:8px;
+    margin-bottom:8px;
+    font-size:13px;
+  }
+  .switch{
+    position:relative;
+    width:40px;
+    height:22px;
+  }
+  .switch input{opacity:0;width:0;height:0;}
+  .slider{
+    position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;
+    background:var(--border);border-radius:22px;transition:0.2s;
+  }
+  .slider:before{
+    content:"";position:absolute;height:16px;width:16px;left:3px;bottom:3px;
+    background:var(--muted);border-radius:50%;transition:0.2s;
+  }
+  input:checked + .slider{background:var(--accent-dim);}
+  input:checked + .slider:before{background:var(--accent);transform:translateX(18px);}
+
+  .override-form{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .override-form input, .override-form textarea{
+    background:var(--panel-2);
+    border:1px solid var(--border);
+    color:var(--text);
+    padding:8px 10px;
+    border-radius:6px;
+    font-family:'Inter',sans-serif;
+    font-size:13px;
+    width:100%;
+  }
+  .override-form button{
+    background:var(--accent-dim);
+    border:1px solid var(--accent);
+    color:var(--accent);
+    padding:9px;
+    border-radius:6px;
+    font-weight:600;
+    cursor:pointer;
+    font-size:13px;
+  }
+  .override-form button:hover{background:rgba(56,189,248,0.18);}
+
+  .log{
+    max-height:420px;
+    overflow-y:auto;
+    display:flex;
+    flex-direction:column-reverse;
+    gap:6px;
+  }
+  .log-entry{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11.5px;
+    padding:8px 10px;
+    border-radius:6px;
+    background:var(--panel-2);
+    border-left:3px solid var(--border);
+    line-height:1.5;
+  }
+  .log-entry .t{color:var(--muted);margin-right:6px;}
+  .log-entry.neg{border-left-color:var(--safe);}
+  .log-entry.pos{border-left-color:var(--danger);}
+  .log-entry.sys{border-left-color:var(--accent);color:var(--accent);}
+  .log-entry.override{border-left-color:var(--caution);}
+  .log-empty{color:var(--muted);font-size:12px;font-style:italic;}
+
+  .herniation-overlay{
+    position:fixed;
+    inset:0;
+    background:rgba(139,0,0,0.92);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    flex-direction:column;
+    z-index:999;
+    text-align:center;
+    animation:pulse-bg 1.2s infinite;
+  }
+  @keyframes pulse-bg{
+    0%,100%{background:rgba(139,0,0,0.92);}
+    50%{background:rgba(90,0,0,0.96);}
+  }
+  .herniation-overlay h1{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:56px;
+    margin:0;
+    letter-spacing:2px;
+  }
+  .herniation-overlay p{
+    font-family:'IBM Plex Mono',monospace;
+    color:#FFD5D5;
+    margin-top:12px;
+    font-size:14px;
+  }
+  .herniation-overlay button{
+    margin-top:28px;
+    background:transparent;
+    border:1px solid white;
+    color:white;
+    padding:10px 22px;
+    border-radius:6px;
+    cursor:pointer;
+    font-size:13px;
+  }
+
+  .confirm-overlay{
+    position:fixed;
+    inset:0;
+    background:rgba(8,11,15,0.94);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    flex-direction:column;
+    z-index:999;
+    text-align:center;
+  }
+  .confirm-overlay h1{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:26px;
+    margin:0;
+    color:var(--text);
+  }
+  .confirm-overlay p{
+    font-family:'IBM Plex Mono',monospace;
+    color:var(--muted);
+    margin-top:10px;
+    font-size:13px;
+    max-width:360px;
+  }
+  .confirm-overlay .btn-row{
+    display:flex;
+    gap:14px;
+    margin-top:26px;
+  }
+  .confirm-overlay button{
+    background:transparent;
+    border:1px solid var(--border);
+    color:var(--text);
+    padding:10px 22px;
+    border-radius:6px;
+    cursor:pointer;
+    font-size:13px;
+    font-family:'Inter',sans-serif;
+  }
+  .confirm-overlay button.danger{
+    border-color:var(--danger);
+    color:var(--danger);
+  }
+  .confirm-overlay button:hover{background:rgba(255,255,255,0.06);}
+
+  .checkbox-row{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:12px;
+    color:var(--muted);
+    margin-bottom:12px;
+  }
+  ::-webkit-scrollbar{width:8px;}
+  ::-webkit-scrollbar-track{background:var(--panel-2);}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+</style>
+</head>
+<body>
+
+<div class="herniation-overlay" id="hernOverlay">
+  <h1>⚠ HERNIATION</h1>
+  <p>ICP HAS REACHED 40 MMHG — CASE OVER</p>
+  <button onclick="closeHernOverlay()">DISMISS</button>
+</div>
+
+<div class="confirm-overlay" id="resetOverlay">
+  <h1>Reset Case?</h1>
+  <p>This clears ICP, timer, all flags, and the event log. This cannot be undone.</p>
+  <div class="btn-row">
+    <button class="danger" onclick="confirmReset()">Yes, Reset</button>
+    <button onclick="cancelReset()">Cancel</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>ICP Command Console</h1>
+      <div class="sub">Neurology ICP Management — Moderator Tool</div>
+    </div>
+    <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;">
+      <div class="case-select">
+        <select id="caseSelect" onchange="handleCaseChange(this.value)">
+          <option value="case1">Case 1 — Malignant MCA Stroke</option>
+          <option value="case2">Case 2 — IPH with IVH</option>
+          <option value="case3">Case 3 — Hyperammonemia</option>
+        </select>
+      </div>
+      <button class="reset-btn" onclick="requestReset()">Reset Case</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- MAIN COLUMN -->
+    <div>
+      <div class="monitor">
+        <div class="monitor-top">
+          <div class="icp-readout">
+            <span class="icp-label">Intracranial Pressure</span>
+            <div>
+              <span class="icp-number" id="icpNumber">30</span><span class="icp-unit">mmHg</span>
+            </div>
+            <span class="icp-status" id="icpStatus">STABLE</span>
+          </div>
+          <div class="timer-block">
+            <div class="icp-label" style="text-align:right;">Elapsed Time</div>
+            <div class="timer-display" id="timerDisplay">00:00</div>
+            <div class="timer-controls">
+              <button class="tbtn start" id="startBtn" onclick="startTimer()">▶ Start</button>
+              <button class="tbtn pause" id="pauseBtn" onclick="pauseTimer()" disabled>⏸ Pause</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="gauge-wrap">
+          <div class="gauge-track">
+            <div class="gauge-fill-mask" id="gaugeFillMask" style="width:16.66%;"></div>
+            <div class="gauge-marker" id="gaugeMarker" style="left:66.66%;"></div>
+            <div class="hern-line">HERNIATION →</div>
+          </div>
+          <div class="gauge-labels">
+            <span>0</span><span>10</span><span>20</span><span>30</span><span>40</span><span>45</span>
+          </div>
+        </div>
+
+        <div class="flags-row" id="flagsRow"></div>
+        <div id="goalBanner" style="display:none;"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Action Board</h2>
+        <div id="actionBoard"></div>
+      </div>
+    </div>
+
+    <!-- SIDE COLUMN -->
+    <div class="side">
+      <div class="panel">
+        <h2>Moderator Override</h2>
+        <div class="override-form">
+          <input type="number" id="overrideVal" placeholder="ICP change, e.g. -3 or 5">
+          <input type="text" id="overrideReason" placeholder="Reason (e.g. scripted event, exam finding)">
+          <button onclick="applyOverride()">Apply Adjustment</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Event Log</h2>
+        <div class="log" id="logPanel">
+          <div class="log-empty">No actions taken yet.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---------- ACTION DEFINITIONS ----------
+// cost is now a DIRECT ICP point cost applied on click (0, 1, or 3) — it no longer touches the timer.
+// The timer is a moderator reference clock only and advances purely on real elapsed time.
+const actions = [
+  {cat:"Non-Medication & Nursing Care", items:[
+    {id:"neuroExam", name:"Neuro Exam", cost:0, delta:0, repeatable:true, note:"paralysisWarning"},
+    {id:"checkICP", name:"Check ICP", cost:0, delta:0, repeatable:true, requires:["icpMonitorPlaced"], lockMsg:"No ICP monitor in place"},
+    {id:"hobUp", name:"HOB 30°", cost:0, delta:-2, oneTimeEffect:true},
+    {id:"hobFlat", name:"HOB Flat", cost:0, delta:3, repeatable:true},
+    {id:"midline", name:"Head/Neck Midline", cost:0, delta:-1, oneTimeEffect:true},
+    {id:"ltmEEG", name:"Start LTM/EEG", cost:0, delta:0, oneTime:true},
+    {id:"codeStroke", name:"Activate Code Stroke", cost:0, delta:0, oneTime:true},
+    {id:"intubation", name:"Intubation", cost:1, delta:1, oneTime:true, sets:"intubated"},
+    {id:"hyperventilation", name:"Hyperventilation", cost:0, deltaSeries:[-4,-2,0], rebound:{amount:3, delayMin:2}},
+    {id:"setBP", name:"Set BP Parameters", cost:0, delta:0, oneTime:true, sets:"bpSet"},
+  ]},
+  {cat:"Hyperosmolar Therapy", items:[
+    {id:"hts", name:"Hypertonic Saline Bolus", cost:0, special:"osmolar"},
+    {id:"mannitol", name:"Mannitol Bolus", cost:0, special:"osmolar"},
+  ]},
+  {cat:"Labs & Imaging", items:[
+    {id:"bmpLabs", name:"BMP + CBC + Serum Osm", cost:1, delta:0, repeatable:true, sets:["bmpDone","serumOsmDone"]},
+    {id:"abg", name:"ABG", cost:0, delta:0, repeatable:true},
+    {id:"miscLab", name:"Miscellaneous Lab", cost:1, delta:0, repeatable:true},
+    {id:"headCT", name:"Head CT +/- CTA", cost:1, delta:1, repeatable:true, sets:"ctDone"},
+    {id:"mri", name:"MRI Brain", cost:3, delta:3, oneTime:true},
+  ]},
+  {cat:"Medications", items:[
+    {id:"levetiracetam", name:"Levetiracetam", cost:1, delta:0, oneTime:true},
+    {id:"lorazepam", name:"Lorazepam", cost:0, delta:-1, maxUses:2},
+    {id:"dexamethasone", name:"Dexamethasone", cost:1, delta:0, oneTime:true},
+    {id:"valproate", name:"Valproate", cost:1, special:"valproate", oneTime:true},
+    {id:"nicardipine", name:"Nicardipine", cost:0, special:"case2bp", oneTime:true},
+    {id:"labetalol", name:"Labetalol", cost:0, special:"case2bp", oneTime:true},
+    {id:"propofol", name:"Propofol Infusion", cost:0, delta:-2, maxUses:3, sets:"propofolGiven"},
+    {id:"midazolam", name:"Midazolam Infusion", cost:0, delta:-2, maxUses:3, sets:"midazolamGiven"},
+    {id:"fentanyl", name:"Fentanyl Infusion", cost:0, delta:0, oneTime:true, sets:"fentanylGiven"},
+    {id:"dexmedetomidine", name:"Dexmedetomidine Infusion", cost:0, delta:0, oneTime:true},
+    {id:"cisatracurium", name:"Cisatracurium Infusion", cost:1, delta:-4, oneTime:true, sets:["paralyzed","cisatracuriumGiven"]},
+  ]},
+  {cat:"Surgical Consultation & Intervention", items:[
+    {id:"nsgy", name:"NSGY Consultation", cost:1, delta:0, oneTime:true, sets:"nsgyConsult"},
+    {id:"evd", name:"EVD Placement", cost:1, delta:0, oneTime:true, requires:["nsgyConsult"], lockMsg:"Requires NSGY consult", sets:"evdPlaced", disabledInCases:["case3"], caseLockMsg:"Not applicable — diffuse edema, no surgical target"},
+    {id:"csfDrain", name:"CSF Drainage", cost:0, deltaSeries:[-5,-3,-1,0], requires:["evdPlaced"], lockMsg:"Requires EVD placement", sets:"csfDrainPerformed", disabledInCases:["case3"], caseLockMsg:"Not applicable — diffuse edema, no surgical target"},
+    {id:"icpMonitor", name:"ICP Monitor Placement", cost:1, delta:0, oneTime:true, requires:["nsgyConsult"], lockMsg:"Requires NSGY consult", sets:"icpMonitorPlaced"},
+    {id:"decompression", name:"Surgical Decompression", cost:3, delta:-10, oneTime:true, requires:["ctDone","nsgyConsult"], lockMsg:"Requires Head CT + NSGY consult", disabledInCases:["case3"], caseLockMsg:"Not applicable — diffuse edema, no surgical target"},
+    {id:"evacuation", name:"Hematoma Evacuation", cost:3, delta:0, oneTime:true, requires:["ctDone","nsgyConsult"], lockMsg:"Requires Head CT + NSGY consult", disabledInCases:["case3"], caseLockMsg:"Not applicable — diffuse edema, no surgical target"},
+  ]},
+  {cat:"Case Events (Moderator-Triggered)", items:[
+    {id:"seizureEvent", name:"Seizure Event (per script cue)", cost:0, delta:3, oneTime:true, sets:"seizureOccurred"},
+  ]},
+];
+
+// ---------- STATE ----------
+let icp = 30;
+let currentCase = 'case1'; // tracks which case is active — used for case-specific behavior like mannitol being ineffective in Case 1
+let elapsedSec = 0;
+let timerInterval = null;
+let running = false;
+let lastBaselineTickApplied = 0; // in minutes
+let herniated = false;
+
+let flags = {
+  intubated:false, bpSet:false, ctDone:false,
+  nsgyConsult:false, evdPlaced:false, icpMonitorPlaced:false, csfDrainPerformed:false,
+  paralyzed:false, bmpDone:false, serumOsmDone:false,
+  propofolGiven:false, midazolamGiven:false, fentanylGiven:false,
+  cisatracuriumGiven:false, seizureOccurred:false, secondSeizureApplied:false,
+  bp5MinPenaltyApplied:false
+};
+let used = {}; // oneTime tracker
+let counts = {}; // repeatable diminishing tracker
+
+// ---------- TIMER ----------
+function startTimer(){
+  if(running) return;
+  running = true;
+  document.getElementById('startBtn').disabled = true;
+  document.getElementById('pauseBtn').disabled = false;
+  timerInterval = setInterval(()=>{
+    elapsedSec++;
+    updateTimerDisplay();
+    checkBaselineTick();
+    checkCase2BpPenalty();
+    checkCase3SecondSeizure();
+  }, 1000);
+  logSystem('Timer started');
+}
+function pauseTimer(){
+  running = false;
+  clearInterval(timerInterval);
+  document.getElementById('startBtn').disabled = false;
+  document.getElementById('pauseBtn').disabled = true;
+  logSystem('Timer paused');
+}
+function updateTimerDisplay(){
+  const m = Math.floor(elapsedSec/60).toString().padStart(2,'0');
+  const s = (elapsedSec%60).toString().padStart(2,'0');
+  document.getElementById('timerDisplay').textContent = m+':'+s;
+}
+function checkBaselineTick(){
+  // Timer runs on real elapsed time only. Every full real minute, ICP rises 2 points automatically.
+  // Actions no longer move this clock — their time-cost is applied as a direct ICP point cost instead.
+  const currentMin = Math.floor(elapsedSec/60);
+  if(currentMin > lastBaselineTickApplied){
+    applyDelta(2, 'Baseline clock tick (+2/min elapsed)', 'sys');
+    lastBaselineTickApplied = currentMin;
+  }
+}
+function checkCase2BpPenalty(){
+  // Case 2 only: if BP parameters have not been set by the 5-minute mark, apply a one-time +3 ICP penalty.
+  if(currentCase !== 'case2') return;
+  if(flags.bp5MinPenaltyApplied) return;
+  if(elapsedSec >= 300){
+    flags.bp5MinPenaltyApplied = true;
+    if(!flags.bpSet){
+      applyDelta(3, 'BP parameters not set by T=5min (Case 2)', 'pos');
+    }
+  }
+}
+function checkCase3SecondSeizure(){
+  // Case 3 only: if the seizure event has fired and Levetiracetam has not been given by the 5-minute mark, a second seizure occurs (+3 ICP).
+  if(currentCase !== 'case3') return;
+  if(flags.secondSeizureApplied) return;
+  if(!flags.seizureOccurred) return;
+  if(elapsedSec >= 300){
+    flags.secondSeizureApplied = true;
+    if(!used.levetiracetam){
+      applyDelta(3, 'Second seizure at T=5min — Levetiracetam not given (Case 3)', 'pos');
+    }
+  }
+}
+
+// ---------- ICP CORE ----------
+function applyDelta(delta, label, cls){
+  if(herniated) return;
+  icp += delta;
+  if(icp < 0) icp = 0;
+  updateGauge();
+  const sign = delta > 0 ? '+' + delta : delta.toString();
+  logEntry(sign===('+0')||sign==='0' ? `${label} (no ICP change)` : `${label} — ICP ${sign} → now ${icp}`, cls || (delta<0?'neg':delta>0?'pos':'sys'));
+  if(icp >= 40){
+    triggerHerniation();
+  }
+}
+function updateGauge(){
+  document.getElementById('icpNumber').textContent = icp;
+  const scaleMax = 45;
+  const pct = Math.min(icp/scaleMax*100, 100);
+  document.getElementById('gaugeMarker').style.left = pct + '%';
+  document.getElementById('gaugeFillMask').style.width = (100-pct) + '%';
+
+  const numEl = document.getElementById('icpNumber');
+  const statusEl = document.getElementById('icpStatus');
+  let color, status, bg;
+  if(icp < 20){color='var(--safe)';status='STABLE';bg='rgba(52,211,153,0.12)';}
+  else if(icp < 30){color='var(--caution)';status='ELEVATED';bg='rgba(251,191,36,0.12)';}
+  else if(icp < 37){color='var(--orange)';status='HIGH';bg='rgba(251,146,60,0.12)';}
+  else {color='var(--danger)';status='CRITICAL';bg='rgba(248,113,113,0.15)';}
+  numEl.style.color = color;
+  statusEl.style.color = color;
+  statusEl.style.background = bg;
+  statusEl.textContent = status;
+
+  renderFlags();
+  renderGoalBanner();
+}
+function renderFlags(){
+  const row = document.getElementById('flagsRow');
+  const defs = [
+    ['intubated','Intubated'],['bpSet','BP Params Set'],['ctDone','CT Obtained'],
+    ['bmpDone','BMP+CBC Obtained'],['serumOsmDone','Serum Osm Obtained'],
+    ['nsgyConsult','NSGY Consulted'],
+    ['evdPlaced','EVD Placed'],['icpMonitorPlaced','ICP Monitor Placed'],
+    ['paralyzed','Chemically Paralyzed']
+  ];
+  row.innerHTML = defs.map(([k,label])=>{
+    const on = flags[k];
+    return `<span class="flag ${on?(k==='paralyzed'?'warn':'on'):''}">${label}${on?' ✓':''}</span>`;
+  }).join('');
+}
+function renderGoalBanner(){
+  const el = document.getElementById('goalBanner');
+  if(currentCase !== 'case2'){
+    el.style.display = 'none';
+    return;
+  }
+  const goalMet = flags.evdPlaced && flags.csfDrainPerformed && icp < 20;
+  el.style.display = 'flex';
+  if(goalMet){
+    el.className = 'goal-banner met';
+    el.innerHTML = '✓ CASE 2 GOAL MET — EVD placed, CSF drainage performed, ICP under 20';
+  } else {
+    const steps = [
+      ['EVD placed', flags.evdPlaced],
+      ['CSF drainage performed', flags.csfDrainPerformed],
+      ['ICP < 20', icp < 20]
+    ];
+    const remaining = steps.filter(([,done])=>!done).map(([label])=>label).join(' · ');
+    el.className = 'goal-banner progress';
+    el.innerHTML = `Case 2 goal in progress — still needed: ${remaining}`;
+  }
+}
+function triggerHerniation(){
+  herniated = true;
+  pauseTimer();
+  document.getElementById('hernOverlay').style.display = 'flex';
+  logEntry('⚠ ICP reached 40 — PATIENT HERNIATED. Case over.', 'pos');
+  renderActionBoard();
+}
+function closeHernOverlay(){
+  document.getElementById('hernOverlay').style.display = 'none';
+}
+
+// ---------- LOG ----------
+function logEntry(text, cls){
+  const panel = document.getElementById('logPanel');
+  if(panel.querySelector('.log-empty')) panel.innerHTML = '';
+  const m = Math.floor(elapsedSec/60).toString().padStart(2,'0');
+  const s = (elapsedSec%60).toString().padStart(2,'0');
+  const div = document.createElement('div');
+  div.className = 'log-entry ' + (cls||'');
+  div.innerHTML = `<span class="t">[${m}:${s}]</span>${text}`;
+  panel.appendChild(div);
+  panel.scrollTop = panel.scrollHeight;
+}
+function logSystem(text){ logEntry(text, 'sys'); }
+
+// ---------- ACTION BOARD ----------
+function renderActionBoard(){
+  const board = document.getElementById('actionBoard');
+  board.innerHTML = '';
+  actions.forEach(group=>{
+    const catDiv = document.createElement('div');
+    catDiv.className = 'cat';
+    catDiv.innerHTML = `<div class="cat-title">${group.cat}</div>`;
+    const grid = document.createElement('div');
+    grid.className = 'action-grid';
+    group.items.forEach(item=>{
+      grid.appendChild(renderActionBtn(item));
+    });
+    catDiv.appendChild(grid);
+    board.appendChild(catDiv);
+  });
+}
+// Computes the *effect* delta for an item given current flags/counts (excludes the direct cost-as-ICP addition).
+// Returns {delta, note} — used both for the live preview on buttons and for the actual resolution on click.
+function computeEffectDelta(item){
+  if(item.special === 'osmolar'){
+    if(item.id === 'mannitol' && currentCase === 'case1'){
+      counts[item.id] = counts[item.id] || 0; // still track for display consistency, but no effect
+      return {delta:0, note:' (no effect — patient has significant renal impairment, Cr 8.47)'};
+    }
+    const schedule = [-5,-3,-1,0];
+    const c = counts[item.id] || 0;
+    const idx = Math.min(c, schedule.length-1);
+    const val = schedule[idx];
+    return {delta:val, note: val===0 ? ' (agent exhausted — no further effect)' : ''};
+  }
+  if(item.special === 'valproate'){
+    if(currentCase === 'case3'){
+      return {delta:2, note:' (Case 3: raises serum ammonia — worsens hyperammonemic edema)'};
+    }
+    return {delta:0, note:''};
+  }
+  if(item.special === 'case2bp'){
+    if(currentCase === 'case2'){
+      return {delta:-1, note:' (Case 2: effective BP control)'};
+    }
+    return {delta:0, note:''};
+  }
+  if(item.deltaSeries){
+    const c = counts[item.id] || 0;
+    const idx = Math.min(c, item.deltaSeries.length-1);
+    const val = item.deltaSeries[idx];
+    return {delta:val, note: val===0 ? ' (exhausted)' : ''};
+  }
+  if(item.maxUses){
+    const c = counts[item.id] || 0;
+    if(c >= item.maxUses){
+      return {delta:0, note:' (max uses reached — no further effect)'};
+    }
+    return {delta:item.delta, note:''};
+  }
+  if(item.oneTimeEffect && used[item.id]){
+    return {delta:0, note:' (already given, no additional effect)'};
+  }
+  return {delta:item.delta, note:''};
+}
+
+function isItemLocked(item){
+  if(item.disabledInCases && item.disabledInCases.includes(currentCase)){
+    return {locked:true, lockMsg: item.caseLockMsg || 'Not applicable in this case'};
+  }
+  if(item.requires){
+    for(const r of item.requires){
+      if(!flags[r]){ return {locked:true, lockMsg: item.lockMsg || 'Locked'}; }
+    }
+  }
+  return {locked:false, lockMsg:''};
+}
+
+function renderActionBtn(item){
+  const btn = document.createElement('button');
+  btn.className = 'action-btn';
+
+  const {locked, lockMsg} = isItemLocked(item);
+  const isDone = item.oneTime && used[item.id];
+  const isHerniated = herniated;
+  btn.disabled = locked || isDone || isHerniated;
+  if(isDone) btn.classList.add('done');
+
+  const effect = computeEffectDelta(item);
+  const deltaClass = effect.delta < 0 ? 'neg' : effect.delta > 0 ? 'pos' : 'zero';
+  const deltaLabel = (effect.delta > 0 ? '+' : '') + effect.delta;
+
+  btn.innerHTML = `
+    <span class="a-name">${item.name}</span>
+    <div class="a-meta">
+      <span class="a-cost">${item.cost === 0 ? 'FREE' : '+' + item.cost + ' ICP time cost'}</span>
+      <span class="a-delta ${deltaClass}">Δ ${deltaLabel}</span>
+    </div>
+    ${locked ? `<div class="lock-note">🔒 ${lockMsg}</div>` : ''}
+  `;
+  btn.onclick = ()=> handleAction(item);
+  return btn;
+}
+
+function handleAction(item){
+  if(herniated) return;
+
+  if(isItemLocked(item).locked) return; // shouldn't happen, button disabled
+  if(item.oneTime && used[item.id]) return;
+
+  const effect = computeEffectDelta(item);
+  let costPart = 0;
+  let costNote = '';
+  if(item.cost > 0){
+    costPart = item.cost;
+    costNote = ` (+${item.cost} ICP: time cost)`;
+  }
+
+  // mark usage / diminishing counters
+  if(item.special === 'osmolar'){
+    counts[item.id] = (counts[item.id] || 0) + 1;
+  } else if(item.deltaSeries){
+    counts[item.id] = (counts[item.id] || 0) + 1;
+  } else if(item.maxUses){
+    counts[item.id] = (counts[item.id] || 0) + 1;
+  } else if(item.oneTimeEffect){
+    used[item.id] = true;
+  } else if(item.oneTime){
+    used[item.id] = true;
+  }
+
+  if(item.sets){
+    if(Array.isArray(item.sets)){ item.sets.forEach(s => flags[s] = true); }
+    else { flags[item.sets] = true; }
+  }
+
+  const totalDelta = effect.delta + costPart;
+  const label = item.name + effect.note + costNote;
+  applyDelta(totalDelta, label);
+
+  if(item.note === 'paralysisWarning' && flags.paralyzed){
+    logSystem('Exam performed while chemically paralyzed — findings unreliable');
+  }
+
+  if(item.rebound){
+    const reboundMs = item.rebound.delayMin*60*1000;
+    setTimeout(()=>{
+      if(!herniated){
+        applyDelta(item.rebound.amount, 'Hyperventilation rebound effect', 'pos');
+      }
+    }, reboundMs);
+  }
+
+  renderActionBoard();
+}
+
+// ---------- OVERRIDE ----------
+function applyOverride(){
+  const val = parseFloat(document.getElementById('overrideVal').value);
+  const reason = document.getElementById('overrideReason').value.trim();
+  if(isNaN(val)) return;
+  applyDelta(val, `Moderator override${reason ? ': '+reason : ''}`, 'override');
+  document.getElementById('overrideVal').value = '';
+  document.getElementById('overrideReason').value = '';
+}
+
+// ---------- RESET ----------
+function requestReset(){
+  document.getElementById('resetOverlay').style.display = 'flex';
+}
+function cancelReset(){
+  document.getElementById('resetOverlay').style.display = 'none';
+}
+function confirmReset(){
+  document.getElementById('resetOverlay').style.display = 'none';
+  clearInterval(timerInterval);
+  icp = 30; elapsedSec = 0; running = false; lastBaselineTickApplied = 0; herniated = false;
+  flags = {intubated:false, bpSet:false, ctDone:false,
+    nsgyConsult:false, evdPlaced:false, icpMonitorPlaced:false, csfDrainPerformed:false, paralyzed:false,
+    bmpDone:false, serumOsmDone:false,
+    propofolGiven:false, midazolamGiven:false, fentanylGiven:false,
+    cisatracuriumGiven:false, seizureOccurred:false, secondSeizureApplied:false,
+    bp5MinPenaltyApplied:false};
+  used = {}; counts = {};
+  document.getElementById('startBtn').disabled = false;
+  document.getElementById('pauseBtn').disabled = true;
+  document.getElementById('hernOverlay').style.display = 'none';
+  document.getElementById('logPanel').innerHTML = '<div class="log-empty">No actions taken yet.</div>';
+  updateTimerDisplay();
+  updateGauge();
+  renderActionBoard();
+}
+
+// ---------- CASE SELECTION ----------
+function handleCaseChange(val){
+  currentCase = val;
+  logSystem('Case set to: ' + document.getElementById('caseSelect').selectedOptions[0].text);
+  renderActionBoard(); // refresh so mannitol's preview updates immediately if switching to/from Case 1
+  renderGoalBanner();
+}
+
+// ---------- INIT ----------
+currentCase = document.getElementById('caseSelect').value;
+updateTimerDisplay();
+updateGauge();
+renderActionBoard();
+</script>
+</body>
+</html>
